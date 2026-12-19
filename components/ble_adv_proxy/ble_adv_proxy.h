@@ -72,6 +72,7 @@ class BleAdvProxy : public Component,
    */
   std::list<BleAdvParam> send_packets_;
   uint32_t adv_stop_time_ = 0;
+  esp_bd_addr_t rand_mac_{};
 
   esp_ble_adv_params_t adv_params_ = {
       .adv_int_min = 0x20,

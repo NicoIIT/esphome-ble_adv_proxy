@@ -79,6 +79,10 @@ void BleAdvProxy::on_setup_v0(float ign_duration, std::vector<float> ignored_cid
   this->ign_macs_.clear();
   std::swap(ignored_macs, this->ign_macs_);
   ESP_LOGI(TAG, "SETUP - %d MACs Permanently ignored.", this->ign_macs_.size());
+  esp_fill_random(this->rand_mac_, sizeof(esp_bd_addr_t));
+  this->rand_mac_[0] &= 0x3F;
+  std::string rand_mac = esphome::format_mac_address_pretty(this->rand_mac_);
+  ESP_LOGI(TAG, "SETUP - Random BLE MAC: %s", rand_mac.c_str());
   this->setup_done_ = true;
 }
 
@@ -193,6 +197,8 @@ void BleAdvProxy::loop() {
     if (!this->send_packets_.empty()) {
       BleAdvParam &packet = this->send_packets_.front();
       this->setup_max_tx_power();
+      ESP_ERROR_CHECK_WITHOUT_ABORT(esp_ble_gap_set_rand_addr(this->rand_mac_));
+      this->adv_params_.own_addr_type = BLE_ADDR_TYPE_RANDOM;
       ESP_ERROR_CHECK_WITHOUT_ABORT(esp_ble_gap_config_adv_data_raw(packet.buf_, packet.len_));
       uint8_t adv_time = std::max(MIN_ADV, uint8_t(1.6 * packet.duration_));
       this->adv_params_.adv_int_min = adv_time;
